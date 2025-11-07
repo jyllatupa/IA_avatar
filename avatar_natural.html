@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Beto - Asistente Virtual</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background: radial-gradient(circle at center, #001a33 0%, #000a14 100%);
+        overflow: hidden;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+      }
+
+      canvas#tech-bg {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+      }
+
+      .avatar {
+        position: relative;
+        z-index: 1;
+        width: 450px;
+        height: 450px;
+        border-radius: 50%;
+        background: url("https://images.unsplash.com/photo-1614680376573-df3480f0b52b?auto=format&fit=crop&w=400&q=80")
+          center/cover;
+        box-shadow: 0 0 50px 15px rgba(0, 174, 255, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .eye {
+        position: absolute;
+        width: 90px;
+        height: 60px;
+        border-radius: 50%;
+        background: white;
+        top: 150px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .eye .iris {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #00aaff;
+        position: relative;
+        transition: transform 0.1s;
+      }
+
+      .eye.left {
+        left: 110px;
+      }
+      .eye.right {
+        right: 110px;
+      }
+
+      @keyframes blink {
+        0%,
+        90%,
+        100% {
+          transform: scaleY(1);
+        }
+        95% {
+          transform: scaleY(0.1);
+        }
+      }
+
+      .eye::after {
+        content: "";
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        border-radius: 50%;
+        animation: blink 5s infinite;
+      }
+
+      .mouth {
+        position: absolute;
+        bottom: 100px;
+        width: 140px;
+        height: 50px;
+        border-bottom-left-radius: 70px 25px;
+        border-bottom-right-radius: 70px 25px;
+        background-color: rgba(255, 100, 100, 0.8);
+        transform: scaleY(0.1);
+        transition: transform 0.05s;
+      }
+
+      .controls {
+        position: relative;
+        z-index: 2;
+        margin-top: 30px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      button {
+        background: linear-gradient(90deg, #007bff, #00d4ff);
+        color: white;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 30px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+        box-shadow: 0 0 15px rgba(0, 174, 255, 0.5);
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 25px rgba(0, 174, 255, 0.9);
+      }
+
+      #nameInput {
+        padding: 8px 15px;
+        border-radius: 20px;
+        border: none;
+        outline: none;
+        font-size: 16px;
+      }
+
+      #log {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="tech-bg"></canvas>
+
+    <div class="avatar" id="avatar">
+      <div class="eye left"><div class="iris"></div></div>
+      <div class="eye right"><div class="iris"></div></div>
+      <div class="mouth" id="mouth"></div>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn">🚀 Iniciar saludo</button>
+      <input type="text" id="nameInput" placeholder="Escribe tu nombre..." />
+      <div style="display: flex; gap: 10px">
+        <button id="listenBtn">🎧 Escuchar</button>
+        <button id="respondBtn">💬 Responder</button>
+      </div>
+      <textarea id="log" readonly></textarea>
+    </div>
+
+    <script>
+      const avatar = document.getElementById("avatar");
+      const log = document.getElementById("log");
+      const nameInput = document.getElementById("nameInput");
+      const listenBtn = document.getElementById("listenBtn");
+      const respondBtn = document.getElementById("respondBtn");
+      const startBtn = document.getElementById("startBtn");
+      const canvas = document.getElementById("tech-bg");
+      const ctx = canvas.getContext("2d");
+
+      // Fondo dinámico
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      let particles = Array.from({ length: 40 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2 + 1,
+        dx: (Math.random() - 0.5) * 0.5,
+        dy: (Math.random() - 0.5) * 0.5,
+      }));
+
+      function drawParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(0, 174, 255, 0.8)";
+          ctx.fill();
+          p.x += p.dx;
+          p.y += p.dy;
+          if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+          if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+        });
+        requestAnimationFrame(drawParticles);
+      }
+      drawParticles();
+
+      // Seguimiento de ojos con regreso al centro
+      const eyes = document.querySelectorAll(".iris");
+      const centers = [];
+      eyes.forEach((iris) => {
+        const rect = iris.getBoundingClientRect();
+        centers.push({ x: 0, y: 0 }); // posición relativa al contenedor
+      });
+
+      let mouseMoved = false;
+      let lastMouseTime = Date.now();
+
+      document.addEventListener("mousemove", (e) => {
+        mouseMoved = true;
+        lastMouseTime = Date.now();
+        eyes.forEach((iris) => {
+          const rect = iris.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = e.clientX - cx;
+          const dy = e.clientY - cy;
+          iris.style.transform = `translate(${dx / 15}px, ${dy / 15}px)`;
+        });
+      });
+
+      // Retorno al centro cuando no hay mouse
+      function animateEyes() {
+        const now = Date.now();
+        if (now - lastMouseTime > 2000) {
+          // 2 segundos sin mover
+          eyes.forEach((iris) => {
+            let current = iris.style.transform.match(
+              /translate\(([-0-9.]+)px, ([-0-9.]+)px\)/
+            );
+            if (current) {
+              let dx = parseFloat(current[1]) * 0.9;
+              let dy = parseFloat(current[2]) * 0.9;
+              if (Math.abs(dx) < 0.5) dx = 0;
+              if (Math.abs(dy) < 0.5) dy = 0;
+              iris.style.transform = `translate(${dx}px, ${dy}px)`;
+            }
+          });
+        }
+        requestAnimationFrame(animateEyes);
+      }
+      animateEyes();
+
+      // Función hablar
+      function speakText(text) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "es-ES";
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        const voices = speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          const selected =
+            voices.find((v) => v.lang.startsWith("es")) || voices[0];
+          utterance.voice = selected;
+        }
+
+        avatar.classList.add("talking");
+        const mouth = document.getElementById("mouth");
+        let interval = setInterval(() => {
+          mouth.style.transform = `scaleY(${Math.random() * 1.2})`;
+        }, 100);
+
+        utterance.onend = () => {
+          clearInterval(interval);
+          avatar.classList.remove("talking");
+          mouth.style.transform = "scaleY(0.1)";
+        };
+
+        speechSynthesis.speak(utterance);
+        log.value += "Beto: " + text + "\n";
+      }
+
+      // Botones
+      startBtn.addEventListener("click", () =>
+        speakText(
+          "Hola amigos de Mark Twain, ahora nos vamos a divertir mucho."
+        )
+      );
+      listenBtn.addEventListener("click", () => {
+        if (!("webkitSpeechRecognition" in window)) {
+          alert("Tu navegador no soporta reconocimiento de voz.");
+          return;
+        }
+        const recognition = new webkitSpeechRecognition();
+        recognition.lang = "es-ES";
+        recognition.interimResults = false;
+        recognition.start();
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          log.value += "Niño: " + transcript + "\n";
+          const match = transcript.match(/soy\s+([A-Za-záéíóúñÁÉÍÓÚÑ]+)/i);
+          if (match) responderConAlegria(match[1]);
+          else speakText("No entendí tu nombre, ¿puedes repetirlo?");
+        };
+      });
+      respondBtn.addEventListener("click", () => {
+        const name = nameInput.value.trim();
+        if (name.length > 0) responderConAlegria(name);
+        else speakText("Por favor, dime tu nombre.");
+      });
+
+      function responderConAlegria(name) {
+        const respuestas = [
+          `¡Hola ${name}! Qué alegría verte.`,
+          `¡Hey ${name}! Me alegra conocerte.`,
+          `¡Hola ${name}! Espero que te diviertas mucho.`,
+          `¡Qué gusto verte, ${name}!`,
+          `¡Bienvenido, ${name}! Vamos a pasarla genial.`,
+        ];
+        speakText(respuestas[Math.floor(Math.random() * respuestas.length)]);
+      }
+    </script>
+  </body>
+</html>
